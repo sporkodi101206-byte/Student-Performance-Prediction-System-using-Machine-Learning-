@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Performance Prediction System</title>
+    <!-- CSS Stylesheet -->
+    <link rel="stylesheet" href="styles.css">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js for data visualizations -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- SheetJS (XLSX) for Excel/CSV manipulation -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+        <div class="logo-container">
+            <div class="logo-icon">
+                <i class="fas fa-graduation-cap"></i>
+            </div>
+            <div class="logo-text">
+                EduPredict<br><span style="font-size: 11px; font-weight: 500; opacity: 0.8;">Student Analytics</span>
+            </div>
+        </div>
+
+        <ul class="sidebar-nav">
+            <li class="nav-item active" data-target="dashboard-view">
+                <button><i class="fas fa-chart-pie"></i><span>Dashboard</span></button>
+            </li>
+            <li class="nav-item" data-target="dataset-view">
+                <button><i class="fas fa-database"></i><span>Dataset Manager</span></button>
+            </li>
+            <li class="nav-item" data-target="trainer-view">
+                <button><i class="fas fa-brain"></i><span>Model Trainer</span></button>
+            </li>
+            <li class="nav-item" data-target="predictor-view">
+                <button><i class="fas fa-magic"></i><span>Performance Predictor</span></button>
+            </li>
+            <li class="nav-item" data-target="synopsis-view">
+                <button><i class="fas fa-file-invoice"></i><span>Project Synopsis</span></button>
+            </li>
+        </ul>
+
+        <div class="sidebar-footer">
+            <div class="state-bubble">
+                <div class="state-dot" id="system-state-dot"></div>
+                <span id="system-state-text">Model: Untrained</span>
+            </div>
+            <div style="font-size: 10px; text-align: center; color: var(--text-secondary);">
+                Antigravity AI Engine v1.0
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Wrapper -->
+    <div class="main-wrapper">
+        <header>
+            <div class="header-title">
+                <h1 id="header-title-text">Dashboard Overview</h1>
+            </div>
+            <div class="header-controls">
+                <!-- Theme Toggle Button -->
+                <button class="theme-toggle-btn" id="theme-toggle" title="Toggle Light/Dark Theme">
+                    <i class="fas fa-moon"></i>
+                </button>
+                <div class="user-badge">
+                    <div class="user-avatar">AD</div>
+                    <span class="user-name">Administrator</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- 1. DASHBOARD VIEW PANEL -->
+        <main class="view-panel active" id="dashboard-view">
+            <!-- KPI Summary Cards -->
+            <div class="grid-cols-4">
+                <div class="glass-card kpi-card">
+                    <div class="kpi-icon"><i class="fas fa-users"></i></div>
+                    <div class="kpi-info">
+                        <span class="kpi-label">Total Students</span>
+                        <span class="kpi-value" id="kpi-total-students">0</span>
+                    </div>
+                </div>
+                <div class="glass-card kpi-card">
+                    <div class="kpi-icon" style="color: var(--success);"><i class="fas fa-calendar-check"></i></div>
+                    <div class="kpi-info">
+                        <span class="kpi-label">Avg Attendance</span>
+                        <span class="kpi-value" id="kpi-avg-attendance">0%</span>
+                    </div>
+                </div>
+                <div class="glass-card kpi-card">
+                    <div class="kpi-icon" style="color: #a855f7;"><i class="fas fa-user-clock"></i></div>
+                    <div class="kpi-info">
+                        <span class="kpi-label">Avg Study Hours</span>
+                        <span class="kpi-value" id="kpi-avg-study">0 hrs</span>
+                    </div>
+                </div>
+                <div class="glass-card kpi-card">
+                    <div class="kpi-icon" style="color: var(--warning);"><i class="fas fa-shield-alert"></i></div>
+                    <div class="kpi-info">
+                        <span class="kpi-label">At-Risk Students</span>
+                        <span class="kpi-value" id="kpi-at-risk">0</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Dashboard Charts Grid -->
+            <div class="grid-cols-3">
+                <div class="glass-card" style="grid-column: span 2;">
+                    <div class="glass-card-header">
+                        <h3 class="glass-card-title">Study Hours vs Exam Marks</h3>
+                        <span style="font-size: 11px; color: var(--text-secondary);">Distribution & Correlation</span>
+                    </div>
+                    <div style="height: 320px; position: relative;">
+                        <canvas id="chart-study-vs-marks"></canvas>
+                    </div>
+                </div>
+
+                <div class="glass-card">
+                    <div class="glass-card-header">
+                        <h3 class="glass-card-title">Students At Risk (Low performance)</h3>
+                        <span class="pill pill-fail" id="risk-alert-count">0 Alerts</span>
+                    </div>
+                    <div class="alert-list" id="dashboard-risk-list">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid-cols-2">
+                <div class="glass-card">
+                    <div class="glass-card-header">
+                        <h3 class="glass-card-title">Attendance Rate vs Academic Outcome</h3>
+                    </div>
+                    <div style="height: 280px; position: relative;">
+                        <canvas id="chart-attendance-vs-outcome"></canvas>
+                    </div>
+                </div>
+
+                <div class="glass-card">
+                    <div class="glass-card-header">
+                        <h3 class="glass-card-title">Grade Performance Distributions</h3>
+                    </div>
+                    <div style="height: 280px; position: relative;">
+                        <canvas id="chart-grade-distribution"></canvas>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- 2. DATASET MANAGER PANEL -->
+        <main class="view-panel" id="dataset-view">
+            <div class="toolbar-row">
+                <div class="search-input-wrapper">
+                    <i class="fas fa-search"></i>
+                    <input type="text" id="dataset-search" placeholder="Search student records...">
+                </div>
+                <div class="button-group">
+                    <button class="btn btn-primary" id="btn-add-student">
+                        <i class="fas fa-plus"></i> Add Student
+                    </button>
+                    <label class="btn btn-secondary" style="margin-bottom:0;">
+                        <i class="fas fa-file-import"></i> Import CSV
+                        <input type="file" class="file-upload-input" id="input-csv-upload" accept=".csv, .xlsx, .xls">
+                    </label>
+                    <button class="btn btn-secondary" id="btn-csv-download">
+                        <i class="fas fa-file-export"></i> Export CSV
+                    </button>
+                    <button class="btn btn-secondary" id="btn-generate-synthetic" title="Generate 50 more mock student records">
+                        <i class="fas fa-gears"></i> Generate Data
+                    </button>
+                    <button class="btn btn-danger" id="btn-clear-dataset">
+                        <i class="fas fa-trash-can"></i> Clear All
+                    </button>
+                </div>
+            </div>
+
+            <div class="glass-card">
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Student Name</th>
+                                <th>Study Hours (daily)</th>
+                                <th>Attendance (%)</th>
+                                <th>Prev Marks (%)</th>
+                                <th>Assignments (%)</th>
+                                <th>Internal Marks (/50)</th>
+                                <th>Final Result</th>
+                                <th>Grade</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="student-table-body">
+                            <!-- Populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+                <div class="pagination-row">
+                    <span id="pagination-info">Showing 1 to 10 of 40 entries</span>
+                    <div class="page-controls">
+                        <button class="btn-page" id="btn-prev-page" disabled><i class="fas fa-chevron-left"></i></button>
+                        <button class="btn-page" id="btn-next-page"><i class="fas fa-chevron-right"></i></button>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- 3. MODEL TRAINING PANEL -->
+        <main class="view-panel" id="trainer-view">
+            <div class="trainer-layout">
+                <!-- Training Controls Column -->
+                <div class="glass-card" style="height: fit-content;">
+                    <div class="glass-card-header">
+                        <h3 class="glass-card-title">Training Config</h3>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="trainer-algorithm">Algorithm</label>
+                        <select id="trainer-algorithm">
+                            <option value="LogisticRegression">Logistic Regression</option>
+                            <option value="DecisionTree">Decision Tree Classifier</option>
+                            <option value="NaiveBayes">Gaussian Naive Bayes</option>
+                            <option value="SVM">Support Vector Machine (SVM)</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="trainer-target">Prediction Target</label>
+                        <select id="trainer-target">
+                            <option value="Final_Result">Binary Classifier (Pass / Fail)</option>
+                            <option value="Grade">Multi-Class Classifier (Grade A/B/C/D/F)</option>
+                        </select>
+                    </div>
+
+                    <div class="slider-group">
+                        <div class="slider-header">
+                            <span>Train / Test Ratio</span>
+                            <span class="slider-value" id="val-split-ratio">80 / 20</span>
+                        </div>
+                        <div class="slider-wrapper">
+                            <input type="range" class="custom-range-slider" id="input-split-ratio" min="50" max="90" step="5" value="80">
+                        </div>
+                    </div>
+
+                    <!-- Hyperparameters sub-panel -->
+                    <div id="hyperparams-panel">
+                        <div class="form-group" id="group-lr">
+                            <label for="param-lr">Learning Rate</label>
+                            <input type="number" id="param-lr" min="0.001" max="1.0" step="0.01" value="0.5">
+                        </div>
+                        <div class="form-group" id="group-epochs">
+                            <label for="param-epochs">Training Epochs</label>
+                            <input type="number" id="param-epochs" min="10" max="1000" step="10" value="300">
+                        </div>
+                        <div class="form-group" id="group-depth" style="display:none;">
+                            <label for="param-depth">Maximum Tree Depth</label>
+                            <input type="number" id="param-depth" min="1" max="15" step="1" value="5">
+                        </div>
+                    </div>
+
+                    <button class="btn btn-primary" id="btn-run-training" style="width: 100%; justify-content: center; margin-top: 10px;">
+                        <i class="fas fa-play"></i> Train Machine Model
+                    </button>
+
+                    <div style="margin-top: 24px;">
+                        <h4 style="font-size:12px; font-weight:700; text-transform:uppercase; color:var(--text-secondary); margin-bottom:8px;">Console Engine Logs</h4>
+                        <div class="console-log" id="trainer-console-log">
+                            <div class="log-info">System core initialized. Ready to train.</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Metrics & Evaluation Column -->
+                <div style="display: flex; flex-direction: column; gap: 24px;">
+                    <!-- Gauge Rows -->
+                    <div class="glass-card">
+                        <div class="glass-card-header">
+                            <h3 class="glass-card-title">Model Evaluation Metrics</h3>
+                            <span class="pill pill-pass" id="evaluation-status-pill">Trained Metrics</span>
+                        </div>
+                        <div class="metrics-overview-row">
+                            <div class="metric-gauge-card">
+                                <div class="gauge-svg-container">
+                                    <svg class="gauge-svg" width="100" height="100">
+                                        <circle class="gauge-bg" cx="50" cy="50" r="42"/>
+                                        <circle class="gauge-fill" id="gauge-accuracy" cx="50" cy="50" r="42" stroke-dasharray="264" stroke-dashoffset="264"/>
+                                    </svg>
+                                    <div class="gauge-text" id="lbl-accuracy">0%</div>
+                                </div>
+                                <span class="gauge-label">Accuracy</span>
+                            </div>
+
+                            <div class="metric-gauge-card">
+                                <div class="gauge-svg-container">
+                                    <svg class="gauge-svg" width="100" height="100">
+                                        <circle class="gauge-bg" cx="50" cy="50" r="42"/>
+                                        <circle class="gauge-fill" id="gauge-precision" cx="50" cy="50" r="42" stroke-dasharray="264" stroke-dashoffset="264"/>
+                                    </svg>
+                                    <div class="gauge-text" id="lbl-precision">0%</div>
+                                </div>
+                                <span class="gauge-label">Precision</span>
+                            </div>
+
+                            <div class="metric-gauge-card">
+                                <div class="gauge-svg-container">
+                                    <svg class="gauge-svg" width="100" height="100">
+                                        <circle class="gauge-bg" cx="50" cy="50" r="42"/>
+                                        <circle class="gauge-fill" id="gauge-recall" cx="50" cy="50" r="42" stroke-dasharray="264" stroke-dashoffset="264"/>
+                                    </svg>
+                                    <div class="gauge-text" id="lbl-recall">0%</div>
+                                </div>
+                                <span class="gauge-label">Recall</span>
+                            </div>
+
+                            <div class="metric-gauge-card">
+                                <div class="gauge-svg-container">
+                                    <svg class="gauge-svg" width="100" height="100">
+                                        <circle class="gauge-bg" cx="50" cy="50" r="42"/>
+                                        <circle class="gauge-fill" id="gauge-f1" cx="50" cy="50" r="42" stroke-dasharray="264" stroke-dashoffset="264"/>
+                                    </svg>
+                                    <div class="gauge-text" id="lbl-f1">0%</div>
+                                </div>
+                                <span class="gauge-label">F1-Score</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Visualization Grid -->
+                    <div class="grid-cols-2">
+                        <div class="glass-card">
+                            <div class="glass-card-header">
+                                <h3 class="glass-card-title">Confusion Matrix</h3>
+                                <span style="font-size: 11px; color: var(--text-secondary);">Test dataset predictions</span>
+                            </div>
+                            <div id="confusion-matrix-container" style="padding: 10px 0;">
+                                <div class="confusion-matrix-grid">
+                                    <div class="matrix-label-top">Predicted Class</div>
+                                    <div class="matrix-label-side">Actual Class</div>
+                                    
+                                    <div class="matrix-header-cell" style="grid-column: 2; grid-row: 2;">Pass</div>
+                                    <div class="matrix-header-cell" style="grid-column: 3; grid-row: 2;">Fail</div>
+                                    
+                                    <div class="matrix-header-cell" style="grid-column: 1; grid-row: 3;">Pass</div>
+                                    <div class="matrix-cell tp" style="grid-column: 2; grid-row: 3;">
+                                        <span class="matrix-num" id="mat-tp">0</span>
+                                        <span class="matrix-lbl">TP</span>
+                                    </div>
+                                    <div class="matrix-cell fn" style="grid-column: 3; grid-row: 3;">
+                                        <span class="matrix-num" id="mat-fn">0</span>
+                                        <span class="matrix-lbl">FN</span>
+                                    </div>
+                                    
+                                    <div class="matrix-header-cell" style="grid-column: 1; grid-row: 4;">Fail</div>
+                                    <div class="matrix-cell fp" style="grid-column: 2; grid-row: 4;">
+                                        <span class="matrix-num" id="mat-fp">0</span>
+                                        <span class="matrix-lbl">FP</span>
+                                    </div>
+                                    <div class="matrix-cell tn" style="grid-column: 3; grid-row: 4;">
+                                        <span class="matrix-num" id="mat-tn">0</span>
+                                        <span class="matrix-lbl">TN</span>
+                                    </div>
+                                </div>
+                                <div id="multi-class-matrix-fallback" style="display:none; text-align:center; padding: 40px 10px; color:var(--text-secondary);">
+                                    <i class="fas fa-table-cells-large" style="font-size:36px; margin-bottom:12px; opacity:0.6;"></i>
+                                    <p>Confusion matrix visualizer is optimized for Binary Classification (Pass/Fail).</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="glass-card">
+                            <div class="glass-card-header">
+                                <h3 class="glass-card-title">Feature Importance Weights</h3>
+                            </div>
+                            <div style="height: 230px; position: relative;">
+                                <canvas id="chart-feature-importance"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- 4. PERFORMANCE PREDICTOR PANEL -->
+        <main class="view-panel" id="predictor-view">
+            <div class="predictor-layout">
+                <!-- Form Inputs -->
+                <div class="glass-card">
+                    <div class="glass-card-header">
+                        <h3 class="glass-card-title">Student Performance Predictor</h3>
+                        <span style="font-size: 11px; color: var(--text-secondary);">Input parameters</span>
+                    </div>
+
+                    <div class="predictor-controls">
+                        <div class="slider-group">
+                            <div class="slider-header">
+                                <label for="pred-study-hours">Daily Study Hours</label>
+                                <span class="slider-value" id="val-pred-study">4.5 hrs</span>
+                            </div>
+                            <div class="slider-wrapper">
+                                <input type="range" class="custom-range-slider" id="pred-study-hours" min="0.5" max="10" step="0.1" value="4.5">
+                            </div>
+                        </div>
+
+                        <div class="slider-group">
+                            <div class="slider-header">
+                                <label for="pred-attendance">Class Attendance (%)</label>
+                                <span class="slider-value" id="val-pred-attendance">80%</span>
+                            </div>
+                            <div class="slider-wrapper">
+                                <input type="range" class="custom-range-slider" id="pred-attendance" min="10" max="100" step="1" value="80">
+                            </div>
+                        </div>
+
+                        <div class="slider-group">
+                            <div class="slider-header">
+                                <label for="pred-prev-marks">Previous Exam Marks (%)</label>
+                                <span class="slider-value" id="val-pred-prev">65%</span>
+                            </div>
+                            <div class="slider-wrapper">
+                                <input type="range" class="custom-range-slider" id="pred-prev-marks" min="10" max="100" step="1" value="65">
+                            </div>
+                        </div>
+
+                        <div class="slider-group">
+                            <div class="slider-header">
+                                <label for="pred-assignments">Assignment Scores (%)</label>
+                                <span class="slider-value" id="val-pred-assign">70%</span>
+                            </div>
+                            <div class="slider-wrapper">
+                                <input type="range" class="custom-range-slider" id="pred-assignments" min="10" max="100" step="1" value="70">
+                            </div>
+                        </div>
+
+                        <div class="slider-group">
+                            <div class="slider-header">
+                                <label for="pred-internal-marks">Internal Assessment Marks (/50)</label>
+                                <span class="slider-value" id="val-pred-internal">30 / 50</span>
+                            </div>
+                            <div class="slider-wrapper">
+                                <input type="range" class="custom-range-slider" id="pred-internal-marks" min="0" max="50" step="1" value="30">
+                            </div>
+                        </div>
+
+                        <button class="btn btn-primary" id="btn-predict-single" style="width: 100%; justify-content: center; margin-top: 15px;">
+                            <i class="fas fa-magic"></i> Run Predictive Inference
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Output Details -->
+                <div style="display:flex; flex-direction:column; gap:24px;">
+                    <!-- Prediction Result Card -->
+                    <div class="glass-card" style="flex-grow:1; display:flex; flex-direction:column;">
+                        <div class="result-card-inner">
+                            <div class="result-verdict-box" id="result-box-empty">
+                                <i class="fas fa-calculator" style="font-size: 54px; color: var(--accent-color); opacity: 0.4; margin-bottom: 20px;"></i>
+                                <h4 style="font-family:'Outfit',sans-serif; font-size: 18px;">Awaiting Inputs</h4>
+                                <p style="color:var(--text-secondary); font-size:14px; margin-top:8px;">Adjust parameters and click "Run Predictive Inference" above to evaluate outcomes.</p>
+                            </div>
+                            
+                            <div class="result-verdict-box" id="result-box-completed" style="display: none;">
+                                <span class="result-title" id="pred-verdict-title">Predicted Performance Result</span>
+                                <div class="result-glow-text pass" id="pred-verdict-glow">PASS</div>
+                                
+                                <div class="result-prob-row">
+                                    <div class="result-bar-labels">
+                                        <span id="pred-prob-left-lbl">Confidence Probability</span>
+                                        <span id="pred-prob-val">87%</span>
+                                    </div>
+                                    <div class="result-bar-bg">
+                                        <div class="result-bar-fill" id="pred-prob-fill" style="width: 87%;"></div>
+                                    </div>
+                                </div>
+                                
+                                <p class="result-explanation-text" id="pred-explanation">
+                                    Prediction is heavily supported by strong attendance (80%) and high internal exam performances.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Explanatory Path (For Decision Tree) -->
+                    <div class="glass-card" id="dt-explanation-card" style="display:none;">
+                        <div class="glass-card-header">
+                            <h3 class="glass-card-title">Decision Tree Split Breakdown</h3>
+                            <span style="font-size:11px; color:var(--text-secondary);">Model Inference Path</span>
+                        </div>
+                        <div class="alert-list" id="dt-explanation-list" style="max-height:220px; font-size:13px; font-family: monospace;">
+                            <!-- Populated with traversal notes -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- 5. PROJECT SYNOPSIS DOCUMENT PANEL -->
+        <main class="view-panel" id="synopsis-view">
+            <div class="glass-card synopsis-container">
+                <div class="doc-section" style="text-align: center; border-bottom: 2px solid var(--accent-color); padding-bottom: 30px;">
+                    <h1 style="font-family:'Outfit',sans-serif; font-size: 32px; font-weight:800; margin-bottom: 10px;">Student Performance Prediction System</h1>
+                    <p style="font-size: 16px; color: var(--accent-color); font-weight: 600; text-transform: uppercase; letter-spacing: 1px;">Powered by Client-Side Machine Learning</p>
+                </div>
+
+                <div class="doc-section">
+                    <h2><i class="fas fa-circle-info"></i> Project Overview</h2>
+                    <p>
+                        The <strong>Student Performance Prediction System</strong> is an educational technology solution designed to forecast student academic trajectories using modern machine learning models. By analyzing factors such as study discipline, class attendance, historical exam markings, assignments, and internal scores, the system identifies pupils at risk of failure and assists educators in implementing preventative strategies.
+                    </p>
+                </div>
+
+                <div class="doc-section">
+                    <h2><i class="fas fa-crosshairs"></i> Core Objectives</h2>
+                    <ul>
+                        <li><strong>Performance Prediction:</strong> Forecast binary outcomes (Pass/Fail) or multi-class categories (Grades A through F) using numerical educational statistics.</li>
+                        <li><strong>Early Warning Signal:</strong> Discover low-performing students early in the semester to apply corrective support mechanisms.</li>
+                        <li><strong>Insightful Visualizations:</strong> Expose variable distributions (e.g. Study time vs. Final outcomes) to show indicators driving academic results.</li>
+                        <li><strong>Data-driven Decisions:</strong> Shift institutional education operations from purely intuitive evaluation to rigorous, data-driven decisions.</li>
+                    </ul>
+                </div>
+
+                <div class="doc-section">
+                    <h2><i class="fas fa-circle-exclamation"></i> Problem Statement</h2>
+                    <p>
+                        In traditional schooling formats, teachers struggle to consistently track longitudinal trends across huge volumes of pupils. Performance drops are often noticed too late—typically after final examination reports. Institutional decisions often rely on qualitative feedback or historical averages, neglecting predictive modeling which can reveal early risk warnings.
+                    </p>
+                </div>
+
+                <div class="doc-section">
+                    <h2><i class="fas fa-server"></i> Features & Technical Dataset Structure</h2>
+                    <table class="doc-table">
+                        <thead>
+                            <tr>
+                                <th style="border-bottom: 1px solid var(--card-border);">Feature Name</th>
+                                <th style="border-bottom: 1px solid var(--card-border);">Measurement Metric</th>
+                                <th style="border-bottom: 1px solid var(--card-border);">Description</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Student_ID</td>
+                                <td>Categorical Code</td>
+                                <td>A unique identifier (STU###) assigned to each student.</td>
+                            </tr>
+                            <tr>
+                                <td>Study_Hours</td>
+                                <td>Continuous (0.0 to 10.0)</td>
+                                <td>Estimated average daily study hours outside school hours.</td>
+                            </tr>
+                            <tr>
+                                <td>Attendance</td>
+                                <td>Percentage (0% to 100%)</td>
+                                <td>Overall lecture attendance percentage for the term.</td>
+                            </tr>
+                            <tr>
+                                <td>Previous_Marks</td>
+                                <td>Percentage (0% to 100%)</td>
+                                <td>Marks achieved in prior term examinations.</td>
+                            </tr>
+                            <tr>
+                                <td>Assignments</td>
+                                <td>Percentage (0% to 100%)</td>
+                                <td>Average scores for standard classroom homework and assignments.</td>
+                            </tr>
+                            <tr>
+                                <td>Internal_Marks</td>
+                                <td>Numerical (0 to 50)</td>
+                                <td>Aggregated marks from internal monthly mock assessments.</td>
+                            </tr>
+                            <tr>
+                                <td>Final_Result</td>
+                                <td>Target Class (Pass/Fail)</td>
+                                <td>The target outcome (Threshold at 50% score).</td>
+                            </tr>
+                            <tr>
+                                <td>Grade</td>
+                                <td>Target Class (A, B, C, D, F)</td>
+                                <td>Categorical academic grade mapping.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="doc-section">
+                    <h2><i class="fas fa-gears"></i> Methodology Flow</h2>
+                    <div style="padding-left:16px; margin-top: 10px;">
+                        <ol style="margin-left: 20px; display:flex; flex-direction:column; gap:12px;">
+                            <li><strong>Data Preprocessing:</strong> Features are cleaned and scaled using a Min-Max normalization step mapping features to a uniform `[0, 1]` scaling bounds.</li>
+                            <li><strong>Train/Test Partitioning:</strong> The dataset is dynamically partitioned according to a user-defined split slider (e.g. 80% training data, 20% test evaluation).</li>
+                            <li><strong>Supervised Training:</strong> Multiple algorithms (Logistic Regression, Decision Trees, Naive Bayes, Linear Support Vector Machines) are trained using numerical optimization loops.</li>
+                            <li><strong>Evaluation:</strong> Models are checked against the unseen test partition and evaluated for accuracy, precision, recall, and F1 metrics. A visual confusion matrix shows predictive errors.</li>
+                        </ol>
+                    </div>
+                </div>
+
+                <div class="doc-section">
+                    <h2><i class="fas fa-cube"></i> Implemented ML Algorithms</h2>
+                    <ul style="display:flex; flex-direction:column; gap:16px; margin-top:10px;">
+                        <li>
+                            <strong>Logistic Regression:</strong> Estimates probabilities of outcome classes by fitting values through sigmoidal curves. Best for finding general weights.
+                        </li>
+                        <li>
+                            <strong>Decision Tree:</strong> Iteratively splits data partitions to minimize Gini Impurity. The resulting rules are easy to explain to educators.
+                        </li>
+                        <li>
+                            <strong>Gaussian Naive Bayes:</strong> Uses Bayes' theorem with Gaussian probability assumptions. Works well on small, well-defined datasets.
+                        </li>
+                        <li>
+                            <strong>Support Vector Machine (SVM):</strong> Constructs high-dimensional margin boundary hyperplanes to maximize class spacing.
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="doc-section">
+                    <h2><i class="fas fa-thumbs-up"></i> Advantages & Limitations</h2>
+                    <h3>System Advantages:</h3>
+                    <ul>
+                        <li><strong>Proactive Action:</strong> Identifies at-risk students before the end of the term, giving schools time to intervene.</li>
+                        <li><strong>Objective Metrics:</strong> Reduces qualitative bias in performance evaluations.</li>
+                        <li><strong>Saves Time:</strong> Automates risk analysis across large class rosters.</li>
+                    </ul>
+                    <h3>Current Limitations:</h3>
+                    <ul>
+                        <li><strong>No Emotional Analysis:</strong> The system cannot capture psychological stressors, home environment challenges, or health factors.</li>
+                        <li><strong>Data Dependent:</strong> Predictions depend entirely on high-quality student records.</li>
+                    </ul>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- 6. INTERACTIVE MODALS -->
+    
+    <!-- Add/Edit Student Modal -->
+    <div class="modal-overlay" id="modal-add-student">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modal-title">Add Student Record</h2>
+                <button class="modal-close-btn" id="modal-close"><i class="fas fa-times"></i></button>
+            </div>
+            <form id="form-student-record">
+                <input type="hidden" id="student-index" value="">
+                
+                <div class="form-group">
+                    <label for="input-stu-name">Student Name</label>
+                    <input type="text" id="input-stu-name" required placeholder="e.g. Rachel Green">
+                </div>
+                
+                <div class="grid-cols-2" style="margin-bottom: 0; gap: 16px;">
+                    <div class="form-group">
+                        <label for="input-stu-study">Study Hours (daily)</label>
+                        <input type="number" id="input-stu-study" required min="0" max="24" step="0.1" value="4.0">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="input-stu-attend">Attendance (%)</label>
+                        <input type="number" id="input-stu-attend" required min="0" max="100" value="80">
+                    </div>
+                </div>
+
+                <div class="grid-cols-3" style="margin-bottom: 0; gap: 12px;">
+                    <div class="form-group">
+                        <label for="input-stu-prev">Prev Marks (%)</label>
+                        <input type="number" id="input-stu-prev" required min="0" max="100" value="70">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="input-stu-assign">Assignments (%)</label>
+                        <input type="number" id="input-stu-assign" required min="0" max="100" value="75">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="input-stu-internal">Internal (/50)</label>
+                        <input type="number" id="input-stu-internal" required min="0" max="50" value="30">
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" id="modal-cancel">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Student</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- UI Scripts -->
+    <script src="dataset.js"></script>
+    <script src="ml.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
